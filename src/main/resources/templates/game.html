@@ -1,0 +1,187 @@
+<html lang="eng">
+
+<head>
+    <style>
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: Arial, sans-serif;
+            text-align: center;
+            margin-bottom: 40px;
+            font-size: 22px;
+        }
+
+        .container {
+            height: 65vh;
+            justify-content: center;
+        }
+
+        .game {
+            height: 60vmin;
+            width: 60vmin;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5vmin;
+            justify-content: center;
+        }
+
+        .box {
+            height: 18vmin;
+            width: 18vmin;
+            border-radius: 1rem;
+            border: none;
+            box-shadow: 0 0 1rem rgba(0, 0, 0, 0.3);
+            font-size: 8vmin;
+            color: black;
+            background-color: #8DECE2;
+        }
+
+        .restart-btn {
+            padding: 1rem;
+            font-size: 1.25rem;
+            background: #191913;
+            color: white;
+            border-radius: 1rem;
+            border: none;
+            text-decoration: none;
+            margin-right: 2rem;
+        }
+
+        .menu-btn {
+            padding: 0.8rem;
+            font-size: 0.8rem;
+            background: #191913;
+            color: white;
+            border-radius: 7px;
+            border: none;
+            text-decoration: none;
+        }
+
+        .box:hover {
+            background-color: #0EECD4;
+        }
+    </style>
+    <title>Tic-Tac-Toe game</title>
+    <script src="/webjars/sockjs-client/sockjs.min.js"></script>
+    <script src="/webjars/stomp-websocket/stomp.min.js"></script>
+    <meta charset="UTF-8">
+</head>
+
+<body>
+    <main>
+        <div class="container">
+            <div class="game">
+                <button class="box" row="0" col="0"></button>
+                <button class="box" row="0" col="1"></button>
+                <button class="box" row="0" col="2"></button>
+                <button class="box" row="1" col="0"></button>
+                <button class="box" row="1" col="1"></button>
+                <button class="box" row="1" col="2"></button>
+                <button class="box" row="2" col="0"></button>
+                <button class="box" row="2" col="1"></button>
+                <button class="box" row="2" col="2"></button>
+            </div>
+        </div>
+        <a href="/game/create/bot" id="restartButton" class="restart-btn">Restart game</a>
+        <a href="/game" class="menu-btn">Main Page</a>
+        <h2 id="message"></h2>
+    </main>
+    <script>
+        var boxes = document.querySelectorAll('.box');
+        var firstPlayer = true;
+
+        const pathname = window.location.pathname;
+        const pathSegments = pathname.split('/');
+        const gameId = pathSegments[2];
+
+        const socket = new SockJS('/ws');
+        const stompClient = Stomp.over(socket);
+
+        stompClient.connect({}, function (frame) {
+            stompClient.subscribe(`/topic/game/${gameId}`, function (gameDTO) {
+                const game = JSON.parse(gameDTO.body);
+                updateGame(game);
+            });
+        });
+
+        async function getInitData() {
+            const response = await fetch(pathname + `/init`);
+
+            if (!response.ok) {
+                throw new Error('Request failed');
+            }
+
+            const data = await response.json();
+            firstPlayer = data.firstPlayer;
+            if (!data.game.withBot) {
+                const restartBtn = document.getElementById('restartButton');
+                restartBtn.href = '/game/create/multiPlayer';
+            }
+            updateGame(data.game);
+        }
+
+        getInitData();
+
+        boxes.forEach((box) => {
+            box.addEventListener('click', function () {
+                disableBoxes();
+                const row = box.getAttribute('row');
+                const col = box.getAttribute('col');
+                sendMoveToServer(row, col);
+            });
+        });
+
+        function sendMoveToServer(row, col) {
+            stompClient.send(`/game/${gameId}/move`, {},
+                JSON.stringify({
+                    'row': row,
+                    'col': col
+                })
+            );
+        };
+
+        function updateGame(game) {
+            boxes.forEach(box => {
+                const row = box.getAttribute('row');
+                const col = box.getAttribute('col');
+
+                switch (game.matrix[row][col]) {
+                    case 0: box.innerText = ''; break;
+                    case 1: box.innerText = 'X'; break;
+                    case 2: box.innerText = 'O'; break;
+                }
+            });
+
+            if (game.gameIsOver) {
+                if (game.draw) {
+                    document.getElementById("message").textContent = 'Game is over, it is a draw!';
+                } else if ((firstPlayer && game.firstIsWinner) || (!firstPlayer && !game.firstIsWinner)) {
+                    document.getElementById("message").textContent = '🎉 Congratulations, you are a winner! 🎉';
+                } else {
+                    document.getElementById("message").textContent = 'Game is over, you lose 😔';
+                }
+                disableBoxes();
+            } else {
+                if ((firstPlayer && game.turnOfFirst) || (!firstPlayer && !game.turnOfFirst)) {
+                    document.getElementById("message").textContent = 'It\'s your turn!';
+                    enableBoxes();
+                } else {
+                    document.getElementById("message").textContent = 'Waiting for other player';
+                    disableBoxes();
+                }
+            }
+        };
+
+        function enableBoxes() {
+            boxes.forEach(box => box.disabled = false);
+        };
+
+        function disableBoxes() {
+            boxes.forEach(box => box.disabled = true);
+        };
+    </script>
+</body>
+
+</html>

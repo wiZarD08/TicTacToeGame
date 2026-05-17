@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+
+<html xmlns:th="http://www.thymeleaf.org" lang="eng">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Error</title>
+    <style>
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: Arial, sans-serif;
+            text-align: center;
+            margin-bottom: 40px;
+            font-size: 22px;
+        }
+        .restart-btn {
+            background: #17d489;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            text-decoration: none;
+        }
+    </style>
+</head>
+
+<body>
+<div>
+    <p>Sorry, something went wrong  :(</p>
+    <p th:text="${errorMessage}"></p>
+    <a th:href="@{/game}" class="restart-btn">Go to main page</a>
+</div>
+</body>
+
+</html>

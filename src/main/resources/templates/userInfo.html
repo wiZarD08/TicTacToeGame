@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="eng" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>User Info</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h3 {
+            padding: 20px;
+        }
+
+        #currentGames {
+            list-style: none;
+        }
+
+        #currentGames li {
+            padding: 3px;
+        }
+    </style>
+</head>
+
+<body>
+    <h3>View user information</h3>
+    <div style="display: flex; gap: 20px;">
+        <input type="text" id="userUuidInput" placeholder="Enter UUID" size="40">
+        <button onclick="viewInfo()">Submit</button>
+    </div>
+    <div style="text-align: left;">
+        <p id="userUuidOutput"></p>
+        <p id="login"></p>
+        <p id="currGamesP"></p>
+        <ul id="currentGames"></ul>
+    </div>
+    <br><br>
+    <br><br>
+    <p>UUID of all users: </p>
+    <div th:each="uuid : ${list}">
+        <p th:text="${uuid}"></p>
+    </div>
+
+    <script>
+        async function viewInfo() {
+            // settings for not found users
+            document.getElementById('userUuidOutput').textContent = 'No such user';
+            document.getElementById('login').textContent = '';
+            document.getElementById('currGamesP').textContent = '';
+            const gameList = document.getElementById('currentGames');
+            gameList.innerHTML = '';
+
+            const uuid = document.getElementById('userUuidInput').value.trim();
+            const response = await fetch(window.location.pathname + '/' + uuid);
+
+            if (!response.ok) {
+                throw new Error('Request failed');
+            }
+
+            const user = await response.json();
+
+            // settings for found users
+            document.getElementById('userUuidOutput').textContent = `UUID:  ${user.uuid}`;
+            document.getElementById('login').textContent = `Login:  ${user.login}`;
+            if (user.games.length == 0) {
+                document.getElementById('currGamesP').textContent = 'No active games';
+            } else {
+                document.getElementById('currGamesP').textContent = 'Active games:';
+                user.games.forEach(uuid => {
+                    const element = document.createElement('li');
+                    element.textContent = uuid;
+                    gameList.appendChild(element);
+                });
+            }
+        }
+    </script>
+</body>
+
+</html>

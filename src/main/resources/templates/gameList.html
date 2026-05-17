@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="eng" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Current games</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            margin-bottom: 20px;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 80%;
+            max-width: 800px;
+            margin: 20px 0;
+        }
+
+        th,
+        td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+
+        th {
+            background-color: #f2f2f2;
+        }
+
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+    </style>
+</head>
+
+<body>
+    <br><br>
+    <div th:unless="${onlyCompleted}" style="display: flex; gap: 20px;">
+        <input type="text" id="gameUuid" placeholder="Enter UUID" size="40">
+        <button onclick="joinGame()">Join Game</button>
+    </div>
+
+
+    <h1 th:unless="${onlyCompleted}">Available games</h1>
+    <h1 th:if="${onlyCompleted}">Completed games</h1>
+    <table>
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Game UUID</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th th:unless="${onlyCompleted}">Players</th>
+                <th th:if="${onlyCompleted}">Winner</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="game : ${list}">
+                <td th:text="${game.date}">Date</td>
+                <td th:text="${game.uuid}">Game UUID</td>
+                <td th:text="${game.isWithBot} ? 'Bot' : 'Multiplayer'">Bot/Player</td>
+                <td>
+                    <span th:if="${game.gameIsOver}" style="color: red;">Finished</span>
+                    <span th:unless="${game.gameIsOver}" style="color: green;">In Progress</span>
+                </td>
+                <td th:unless="${onlyCompleted}" th:text="${game.playersNum} + '/' + ${game.maxPlayersNum}">Players</td>
+                <td th:if="${onlyCompleted}">
+                    <span th:if="${game.youWinner}" style="color: green;">You</span>
+                    <span th:if="${game.draw}" style="color: rgb(219, 205, 5);">Draw</span>
+                    <span th:unless="${game.draw or game.youWinner}" style="color: red;">Opponent</span>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+    <script>
+        function joinGame() {
+            const uuid = document.getElementById('gameUuid').value.trim();
+            const path = window.location.pathname;
+            window.location.href = path.substring(0, path.length - "gameList".length) + `${uuid}`;
+        }
+    </script>
+</body>
+
+</html>

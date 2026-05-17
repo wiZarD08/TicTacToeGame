@@ -1,0 +1,5 @@
+package game.domain.model;
+
+public enum State {
+    FIRST_PLAYER_TURN, SECOND_PLAYER_TURN, DRAW, FIRST_PLAYER_WINNER, SECOND_PLAYER_WINNER
+}
